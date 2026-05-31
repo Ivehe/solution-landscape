@@ -1,11 +1,92 @@
 # SLC-S-InfraOps — SDM Compliance
 
 - **Status:** partial
-- **Score:** 84% 🟢
+- **Score:** 91% 🟢
 - **Updated:** 2026-05-31
 - **Repository:** `SkylineCommunications/SLC-S-InfraOps`
-- **Agent version:** sdm-compliance-checker v2 (improved/sdm-compliance-checker-accuracy)
-- **Note:** Re-evaluated using corrected agent criteria. SDM is a guideline — valid alternative implementations are not penalised.
+- **DevPack:** `SkylineCommunications/SLC-SDM-InfraOps` — fully compliant ✅
+- **Agent version:** sdm-compliance-checker v2 (improve/sdm-compliance-checker-accuracy)
+
+## Score Breakdown
+
+| Tier | Weight | Score | Weighted |
+|------|--------|-------|---------|
+| T1 — DevPack Quality | 50% | 100% | 50.0 |
+| T2 — API Surface + Encapsulation | 30% | 86% | 25.8 |
+| T3 — Consumer / Federation | 20% | 75% | 15.0 |
+| **Overall** | | | **91%** |
+
+**Gate: 🟢 Mostly Compliant** (≥ 90%; two bypass warnings prevent "Compliant")
+
+### Critical Capability Flags
+| Capability | Present |
+|------------|---------|
+| Reusable model contract (IApiHelper + typed repositories) | ✅ |
+| Repository abstraction present | ✅ |
+| API exposed via helper (Automation / Protocol / GQI extensions) | ✅ |
+| No direct storage access from Tier 3 (UI/AI) | ✅ |
+| Application consumers use DevPack API (not bypass) | ❌ GQIs bypass `SLC-SDM-InfraOps` |
+| Registered with SDM registrar | ⚠️ Solution only — no ModelRegistration |
+| Storage ownership verifiable | ⚠️ cross-solution violation in populate tool |
+
+## Executive Summary
+
+`SLC-SDM-InfraOps` is a **fully compliant SDM DevPack**: it exposes `IAssetManagementApiHelper` and `IFacilityManagementApiHelper` with typed `IBulkRepository<T>` properties, generated `*.g.cs` DOM repositories, and multi-host extension methods (`engine.Get{Domain}ApiHelper()`, `args.DMS.Get{Domain}ApiHelper()`). Any other solution, UI, or AI agent can consume InfraOps data through a clean typed contract today — the core SDM goal is achieved.
+
+The key remaining gaps are in how `SLC-S-InfraOps` (the application) **uses its own DevPack**. The 30+ GQI data sources instantiate the old `GlobalInfraOpsModuleHandler` instead of calling `args.DMS.GetAssetManagementApiHelper()` — they bypass the DevPack. This matters because it means internal consumers are not following the pattern that external consumers are expected to follow, making it harder to onboard contributors and potentially masking bugs in the DevPack API itself.
+
+## Tier 1 — DevPack Quality (100%)
+*Evaluated against `SLC-SDM-InfraOps`*
+
+| Check | Status | Detail |
+|-------|--------|--------|
+| T1-1 SDM dependency | ✅ PASS | `Skyline.DataMiner.Dev.Utils.SDM.Abstractions` v1.0.1, `Skyline.DataMiner.SDM.Linq` v1.0.1 |
+| T1-2 Model classes | ✅ PASS | `Asset`, `AssetClass`, `DataPort`, `PowerPort`, `DeviceType`, `AssetHolder`, `AssetLocation`; Facility models |
+| T1-3 Repository-backed storage | ✅ PASS | Generated `*.g.cs` DOM repositories: `AssetDomRepository`, `AssetClassDomRepository`, `DataPortDomRepository`, `PowerPortDomRepository`, `DeviceTypeDomRepository` + Facility equivalents |
+| T1-4 Storage ownership | ✅ PASS | DevPack owns AssetManagement and FacilityManagement modules — no cross-solution violation within DevPack |
+| T1-5 Unit tests | ✅ PASS | `SDM.AssetManagementTests` and `SDM.FacilityManagement.Tests` projects present |
+
+> **Note on application-level violation**: `People and Organizations InfraOps - Tool - Populate.cs` in `SLC-S-InfraOps` opens `new DomHelper(..., "(slc)cost_billing")` — direct access to another solution's storage module. This is in a migration/populate tool and is an encapsulation violation that should be addressed via that solution's published API.
+
+## Tier 2 — API Surface + Encapsulation (86%)
+
+| Check | Status | Detail |
+|-------|--------|--------|
+| T2-1 IApiHelper interfaces | ✅ PASS | `IAssetManagementApiHelper` (Assets, AssetClasses, PowerPorts, DataPorts, DeviceTypes as `IBulkRepository<T>`); `IFacilityManagementApiHelper` equivalent |
+| T2-2 Multi-host extensions | ✅ PASS | `engine.GetAssetManagementApiHelper()` (Automation), `protocol.GetAssetManagementApiHelper()` (Protocol), `args.DMS.GetAssetManagementApiHelper()` (GQI) — all 3 entry points covered |
+| T2-3 Structural separation | ✅ PASS | DevPack is a pure NuGet library project, correctly separated from the application |
+| T2-4 Storage installer | ✅ PASS | DOM modules initialised in `SLC-S-InfraOps` installer |
+| T2-5 Unit tests | ✅ PASS | `DomHelperMock` used in `CommonInfraOpsSharedTests` |
+| T2-6 DevPack bypass (GQIs) | ⚠️ WARNING | 30+ GQI data sources in `SLC-S-InfraOps` use `new GlobalInfraOpsModuleHandler(dms.SendMessages, ...)` instead of `args.DMS.GetAssetManagementApiHelper()` — bypassing the published DevPack |
+| T2-6 UDAPI | ⚠️ WARNING | No `OnApiTrigger` / UDAPI script found; no REST API surface for external web/AI consumers |
+
+## Tier 3 — Consumer / Federation (75%)
+
+| Check | Status | Detail |
+|-------|--------|--------|
+| T3-1 DevPack packaged | ✅ PASS | 8 NuGet packages published: `Skyline.DataMiner.SDM.AssetManagement.{Common/Automation/Protocol/GQI}` + Facility equivalents |
+| T3-2 Package naming | ✅ PASS | Follows `Skyline.DataMiner.SDM.{Domain}.{Host}` convention |
+| T3-3 SDM Registration | ⚠️ WARNING | `InfraOps - Register Solutions` correctly uses `engine.GetSdmRegistrar()` + `SolutionRegistration` ✅; no `ModelRegistration` objects added for the individual models |
+| T3-4 UDAPI | ℹ️ INFO | No UDAPI found — scores as INFO only; would enable REST/AI consumption if added |
+| T3-5 GQIs use DevPack | ⚠️ WARNING | GQIs exist (30+) but use `GlobalInfraOpsModuleHandler` not `args.DMS.GetAssetManagementApiHelper()` — bypassing the DevPack they should demonstrate |
+
+## Improvement Roadmap
+
+| Priority | Action | Impact |
+|----------|--------|--------|
+| 🔴 High | **Migrate GQIs to use `args.DMS.GetAssetManagementApiHelper()`** — replace `GlobalInfraOpsModuleHandler` in all GQI data sources | T2-6 + T3-5 → PASS, +6 pts |
+| 🟡 Medium | **Add `ModelRegistration` to registration script** for Asset, AssetClass, Facility, etc. | T3-3 → PASS, +2.5 pts |
+| 🟡 Medium | **Fix `cost_billing` DomHelper access** in Populate tool — use that solution's published API | Removes encapsulation violation |
+| 🟢 Low | **Add a UDAPI script** for REST/AI consumption | T2-6 UDAPI → PASS, +2 pts |
+
+> **For the board:** InfraOps has already published the DevPack that any other solution needs to consume its data. The primary remaining work is inside InfraOps itself — migrating its own GQI data sources to use the same pattern it asks others to follow.
+
+## Evidence
+- `SkylineCommunications/SLC-SDM-InfraOps`: DevPack with `IAssetManagementApiHelper`, `IFacilityManagementApiHelper`, `*.g.cs` generated repos, `engine.GetAssetManagementApiHelper()` / `args.DMS.GetAssetManagementApiHelper()` extensions
+- `SLC-SDM-InfraOps/Directory.Packages.props`: `SDM.Abstractions` v1.0.1, `SDM.Linq` v1.0.1 — uses proper SDM abstractions
+- `Asset Manager - GQI - Ad Hoc - Get Asset Class Details.cs:2`: `infraOpsHandler = new GlobalInfraOpsModuleHandler(dms.SendMessages, true)` — bypasses DevPack
+- `Asset Manager - GQI - Ad Hoc - Get Assets.cs`: `infraOpsHandler.AssetManagerHandler.DomHelper.DomInstances.PreparePaging(...)` — accesses raw DOM through handler
+- `People and Organizations InfraOps - Tool - Populate.cs:72`: `new DomHelper(engine.SendSLNetMessages, "(slc)cost_billing")` — cross-solution violation
 
 ## Score Breakdown
 
