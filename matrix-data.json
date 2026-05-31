@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-05-30",
+  "lastUpdated": "2026-05-31",
   "categories": [
     {
       "id": "documentation",
@@ -430,11 +430,11 @@
         },
         "sdm-compliance": {
           "status": "partial",
-          "note": "81% — T1 90% (custom DOM handler, cost_billing cross-module violation), T2 70% (no formal IApiHelper interface, no UDAPI), T3 75% (no ModelRegistration, no published DevPack). Valid custom implementation; not penalised for not using source generator.",
+          "note": "84% — DevPack SLC-SDM-InfraOps exists with proper IApiHelper/generated repos; application not yet migrated to consume it. T2 70% (no UDAPI, internal handler not updated), T3 88% (no ModelRegistration). Cross-module cost_billing violation in populate tool.",
           "reportUrl": "https://github.com/leanderdruwel-skyline/solution-landscape/blob/main/solutions/SLC-S-InfraOps/sdm-compliance.md",
           "issueUrl": null,
           "prUrl": null,
-          "updatedAt": "2026-05-30"
+          "updatedAt": "2026-05-31"
         },
         "storage-objects": {
           "status": "fail",
@@ -464,12 +464,12 @@
         },
         "sdm-compliance": {
           "status": "partial",
-          "summary": "Partial (81%): strong custom DOM abstraction and rich GQI; gaps in formal IApiHelper interface, UDAPI, ModelRegistration, published DevPack, and cross-solution cost_billing DomHelper access.",
-          "checkedAt": "2026-05-30",
+          "summary": "Partial (84%): DevPack SLC-SDM-InfraOps correctly separated with IAssetManagementApiHelper and generated repos; SLC-S-InfraOps application not yet consuming it. Gaps: no UDAPI, no ModelRegistration, cross-solution cost_billing DomHelper access.",
+          "checkedAt": "2026-05-31",
           "reportUrl": "https://github.com/leanderdruwel-skyline/solution-landscape/blob/main/solutions/SLC-S-InfraOps/sdm-compliance.md",
           "issueUrl": null,
           "prUrl": null,
-          "score": 81
+          "score": 84
         },
         "storage-objects": {
           "status": "fail",

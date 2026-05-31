@@ -1,8 +1,8 @@
 # SLC-S-InfraOps — SDM Compliance
 
 - **Status:** partial
-- **Score:** 81% 🟢
-- **Updated:** 2026-05-30
+- **Score:** 84% 🟢
+- **Updated:** 2026-05-31
 - **Repository:** `SkylineCommunications/SLC-S-InfraOps`
 - **Agent version:** sdm-compliance-checker v2 (improved/sdm-compliance-checker-accuracy)
 - **Note:** Re-evaluated using corrected agent criteria. SDM is a guideline — valid alternative implementations are not penalised.
@@ -13,8 +13,8 @@
 |------|--------|-------|---------|
 | T1 — Storage Layer | 50% | 90% | 45.0 |
 | T2 — Business Layer | 30% | 70% | 21.0 |
-| T3 — Presentation Layer | 20% | 75% | 15.0 |
-| **Overall** | | | **81%** |
+| T3 — Presentation Layer | 20% | 88% | 17.5 |
+| **Overall** | | | **84%** |
 
 **Gate: 🟢 PASS** (≥ 80%; improvement areas exist — see below)
 
@@ -22,7 +22,9 @@
 
 InfraOps has a mature, well-structured DOM-based implementation that pre-dates the formal SDM ApiHelper pattern. It correctly registers as an SDM solution, owns 5 distinct DOM modules exclusively, has rich GQI coverage (30+ data sources), and uses a clean custom abstraction (`GlobalInfraOpsModuleHandler`) that serves the same role as an SDM ApiHelper. Unit tests use proper DOM mocking.
 
-Key gaps: no published DevPack NuGet, no formal `I{Name}ApiHelper` interface, no UDAPI script for external API consumers, no `ModelRegistration` in the registration script, and a cross-solution DOM violation in a populate tool.
+**Importantly**, a proper SDM DevPack `SkylineCommunications/SLC-SDM-InfraOps` exists with `IAssetManagementApiHelper`, `IFacilityManagementApiHelper`, generated `*.g.cs` repositories, and `engine.GetAssetManagementApiHelper()` extension methods — the DevPack tier is correctly separated. However, `SLC-S-InfraOps` itself hasn't yet migrated to consuming this DevPack; it still uses the older internal `GlobalInfraOpsModuleHandler`.
+
+Key remaining gaps: no UDAPI script for external API consumers, no `ModelRegistration` in the registration script, formal `I{Name}ApiHelper` interface not yet adopted in the application, and a cross-solution DOM violation in a populate tool.
 
 ## Tier 1 — Storage Layer (90%)
 
@@ -52,23 +54,23 @@ Key gaps: no published DevPack NuGet, no formal `I{Name}ApiHelper` interface, no
 | T3-1 GQI data sources | ✅ PASS | 30+ `IGQIDataSource` implementations across AssetManager, FacilityManager, PlanAndBuild, FieldOperations, Common namespaces |
 | T3-2 Thin UI tier | ✅ PASS | GQI sources use `GlobalInfraOpsModuleHandler` abstraction — not raw DOM |
 | T3-3 SDM Registration | ⚠️ WARNING | `InfraOps - Register Solutions` correctly uses `engine.GetSdmRegistrar()` + `SolutionRegistration` ✅; no `ModelRegistration` objects added |
-| T3-4 DevPack separation | ⚠️ WARNING | DOM classes shared via `.projitems` (internal shared project), not published as a NuGet DevPack; consumers must take a source-level dependency |
+| T3-4 DevPack separation | ✅ PASS | `SkylineCommunications/SLC-SDM-InfraOps` is a proper SDM DevPack with `IAssetManagementApiHelper`, `IFacilityManagementApiHelper`, generated `*.g.cs` DOM repositories, and `engine.GetAssetManagementApiHelper()` / `engine.GetFacilityManagementApiHelper()` extensions. ⚠️ Note: `SLC-S-InfraOps` (the application) has not yet migrated to consuming these packages |
 
 ## Improvement Roadmap
 
 The following changes would raise the score to 100%:
 
-1. **Extract `I{Name}ApiHelper` interface** over `GlobalInfraOpsModuleHandler` (T2-1 → PASS, +9 pts)
-2. **Add `ModelRegistration` to registration script** for each of the 5 DOM modules (T3-3 → PASS, +5 pts)
-3. **Publish InfraOps DOM classes as a NuGet DevPack** so external solutions can reference without source coupling (T3-4 → PASS, +5 pts)
-4. **Add a UDAPI script** exposing the primary entities for external API / AI consumption (T2-5 → PASS, +9 pts)
-5. **Replace direct `cost_billing` DomHelper call** in Populate tool with the Cost Billing solution's published API (T1-4 + T2-4 → PASS, +16 pts)
+1. **Migrate `SLC-S-InfraOps` to consume `SLC-SDM-InfraOps` DevPack** — replace internal `GlobalInfraOpsModuleHandler` with the published `engine.GetAssetManagementApiHelper()` / `engine.GetFacilityManagementApiHelper()` (T2-1 → PASS, +9 pts)
+2. **Add a UDAPI script** exposing the primary entities for external API / AI consumption (T2-5 → PASS, +9 pts)
+3. **Add `ModelRegistration` to registration script** for each of the 5 DOM modules (T3-3 → PASS, +5 pts)
+4. **Replace direct `cost_billing` DomHelper call** in Populate tool with the Cost Billing solution's published API (T1-4 + T2-4 → PASS, +16 pts)
 
-> **Context for non-technical readers:** InfraOps predates the formal SDM pattern and has built equivalent abstractions independently. Items 1–4 are largely "formalization" tasks (adding interfaces, publishing packages) rather than architectural rewrites. Item 5 (cost_billing) requires coordination with the owning team.
+> **Context for non-technical readers:** A separate DevPack (`SLC-SDM-InfraOps`) already exists with the proper SDM structure and has been published. The main application still uses the older internal abstraction and hasn't migrated to its own DevPack yet. Items 1–3 are migration/formalization tasks. Item 4 (cost_billing) requires coordination with the owning team.
 
 ## Evidence
 
-- `Directory.Packages.props`: `SDM.Registration.Automation` v2.0.5, `SDM.ObjectLinking.Common` v2.0.1, `SDM.ObjectLinking.GQI` v2.0.1, `Dev.Common` v10.5.9.2
+- `SkylineCommunications/SLC-SDM-InfraOps`: DevPack with `IAssetManagementApiHelper`, `IFacilityManagementApiHelper`, `*.g.cs` generated repos, `engine.GetAssetManagementApiHelper()` / `args.DMS.GetAssetManagementApiHelper()` extensions
+- `SLC-SDM-InfraOps/Directory.Packages.props`: `SDM.Abstractions` v1.0.1, `SDM.Linq` v1.0.1 — uses proper SDM abstractions
 - `InfraOpsShared/DOM Classes/DOM/Applications/GlobalInfraOpsModuleHandler.cs`: central module handler, constructors accept `Func<string, DomHelper>` or `Func<DMSMessage[], DMSMessage[]>`
 - `InfraOps - Register Solutions/InfraOps - Register Solutions.cs`: correct `engine.GetSdmRegistrar()` usage
 - `CommonInfraOpsSharedTests/DOM/DOM Mock/InfraOpsDomHelperMockFactory.cs`: `DomHelperMock` factory for 4 modules
