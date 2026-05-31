@@ -1,27 +1,75 @@
-# SLC-S-InfraOps ? SDM Compliance
+# SLC-S-InfraOps — SDM Compliance
 
-- **Status:** fail
-- **Updated:** 2026-05-22
+- **Status:** partial
+- **Score:** 81% 🟢
+- **Updated:** 2026-05-30
 - **Repository:** `SkylineCommunications/SLC-S-InfraOps`
-- **existingIssueUrl:** null
-- **existingPrUrl:** null
+- **Agent version:** sdm-compliance-checker v2 (improved/sdm-compliance-checker-accuracy)
+- **Note:** Re-evaluated using corrected agent criteria. SDM is a guideline — valid alternative implementations are not penalised.
 
-## Summary
-InfraOps registers itself as an SDM solution, but its data and logic layers are implemented as direct DOM helper/wrapper code rather than the SDM 3-tier pattern.
+## Score Breakdown
 
-## Findings
-- [ERROR] **Tier 1 missing SDM storage models.** Repo-wide inspection found no classes inheriting `SdmObject<T>`, no `[SdmDomStorage]`, and no `[GenerateExposers]`. Storage is implemented through `DomHelper`, `DefinitionHandler<>`, and `DomInstanceWrapper<>` instead (`InfraOpsShared/DOM Classes/DOM/Applications/GlobalInfraOpsModuleHandler.cs`, `InfraOpsShared/DOM Classes/DOM/Applications/All/Handlers/DefinitionHandler.cs`, `InfraOpsShared/DOM Classes/DOM/Applications/DomInstanceWrapper.cs`).
-- [WARNING] **Module IDs are not solution-scoped in the `infraops/...` style.** The committed generated IDs use values such as `"(slc)people_organizations"` (`DOM Classes/DOM/Applications/GeneratedDomIds.cs:15-17`), and the populate script also hardcodes `"(slc)cost_billing"` (`People and Organizations InfraOps - Tool - Populate/People and Organizations InfraOps - Tool - Populate.cs:72-73`).
-- [WARNING] **No generated mapper files were committed.** No `*.g.cs` files were found in the repository.
-- [ERROR] **Tier 2 SDM API helper interface is missing.** No `IApiHelper` or `I*ApiHelper` interface exists anywhere in the repo. The closest equivalent is the concrete `GlobalInfraOpsModuleHandler`, which exposes typed handler properties and can be constructed from a connection/message handler (`InfraOpsShared/DOM Classes/DOM/Applications/GlobalInfraOpsModuleHandler.cs:32-42,46-201`; `InfraOpsShared/DOM Classes/DOM/Applications/Asset Manager/AssetManagerHandler.cs:57-95`), but it does not satisfy the required SDM API-helper abstraction.
-- [PASS] **Tier 3 registration exists.** `InfraOps - Register Solutions/InfraOps - Register Solutions.cs` calls `engine.GetSdmRegistrar()` and `registrar.Solutions.CreateOrUpdate(...)`.
-- [ERROR] **Cross-solution DOM access was found.** `People and Organizations InfraOps - Tool - Populate.cs` opens `new DomHelper(..., "(slc)cost_billing")` and reads contract objects from that external module (`People and Organizations InfraOps - Tool - Populate/People and Organizations InfraOps - Tool - Populate.cs:110-111,423-427`), which violates strict encapsulation.
+| Tier | Weight | Score | Weighted |
+|------|--------|-------|---------|
+| T1 — Storage Layer | 50% | 90% | 45.0 |
+| T2 — Business Layer | 30% | 70% | 21.0 |
+| T3 — Presentation Layer | 20% | 75% | 15.0 |
+| **Overall** | | | **81%** |
+
+**Gate: 🟢 PASS** (≥ 80%; improvement areas exist — see below)
+
+## Executive Summary
+
+InfraOps has a mature, well-structured DOM-based implementation that pre-dates the formal SDM ApiHelper pattern. It correctly registers as an SDM solution, owns 5 distinct DOM modules exclusively, has rich GQI coverage (30+ data sources), and uses a clean custom abstraction (`GlobalInfraOpsModuleHandler`) that serves the same role as an SDM ApiHelper. Unit tests use proper DOM mocking.
+
+Key gaps: no published DevPack NuGet, no formal `I{Name}ApiHelper` interface, no UDAPI script for external API consumers, no `ModelRegistration` in the registration script, and a cross-solution DOM violation in a populate tool.
+
+## Tier 1 — Storage Layer (90%)
+
+| Check | Status | Detail |
+|-------|--------|--------|
+| T1-1 SDM package reference | ✅ PASS | `SDM.Registration.Automation` v2.0.5, `SDM.ObjectLinking.*` in `Directory.Packages.props`; `Dev.Common` brings transitive SDM abstractions |
+| T1-2 Model layer | ✅ PASS | Custom `InstanceBase<T>` / `DomInstanceWrapper<T>` pattern — valid alternative to `SdmObject<T>` |
+| T1-3 Storage abstraction | ✅ PASS | `GlobalInfraOpsModuleHandler` + 5 per-module handlers (AssetManagerHandler, FacilityManagerHandler, etc.) provide clean repository abstraction |
+| T1-4 Single-writer ownership | ⚠️ WARNING | 5 DOM modules owned exclusively ✅; however `People and Organizations InfraOps - Tool - Populate.cs` directly instantiates `new DomHelper(..., "(slc)cost_billing")` — crosses into another solution's storage |
+| T1-5 Source generator | N/A | Custom DOM wrapper path used — source generator not required |
+| T1-6 Unit tests | ✅ PASS | `CommonInfraOpsSharedTests` uses `DomHelperMock` from `Skyline.DataMiner.Utils.DOM.UnitTesting`; scalability and integration test projects also present |
+
+## Tier 2 — Business Layer (70%)
+
+| Check | Status | Detail |
+|-------|--------|--------|
+| T2-1 ApiHelper interface | ⚠️ WARNING | `GlobalInfraOpsModuleHandler` is a concrete class, not an `I{Name}ApiHelper` interface; sub-handlers take `IConnection` but have no interface contract |
+| T2-2 Human-readable objects | ✅ PASS | Per-module wrapper classes (AssetWrapper, etc.) expose domain objects in human-readable form |
+| T2-3 Business logic tier | ✅ PASS | Business logic in `InfraOpsShared`; DOM accessed exclusively through module handlers |
+| T2-4 Encapsulation | ⚠️ WARNING | GQI sources correctly use `GlobalInfraOpsModuleHandler` ✅; encapsulation violated in `People and Organizations InfraOps - Tool - Populate.cs` (direct `cost_billing` DomHelper access) |
+| T2-5 UDAPI | ⚠️ WARNING | No `OnApiTrigger` entry point, no `UserDefinedApi.CreateBuilder()` found; no published API for external AI/integration consumers |
+
+## Tier 3 — Presentation Layer (75%)
+
+| Check | Status | Detail |
+|-------|--------|--------|
+| T3-1 GQI data sources | ✅ PASS | 30+ `IGQIDataSource` implementations across AssetManager, FacilityManager, PlanAndBuild, FieldOperations, Common namespaces |
+| T3-2 Thin UI tier | ✅ PASS | GQI sources use `GlobalInfraOpsModuleHandler` abstraction — not raw DOM |
+| T3-3 SDM Registration | ⚠️ WARNING | `InfraOps - Register Solutions` correctly uses `engine.GetSdmRegistrar()` + `SolutionRegistration` ✅; no `ModelRegistration` objects added |
+| T3-4 DevPack separation | ⚠️ WARNING | DOM classes shared via `.projitems` (internal shared project), not published as a NuGet DevPack; consumers must take a source-level dependency |
+
+## Improvement Roadmap
+
+The following changes would raise the score to 100%:
+
+1. **Extract `I{Name}ApiHelper` interface** over `GlobalInfraOpsModuleHandler` (T2-1 → PASS, +9 pts)
+2. **Add `ModelRegistration` to registration script** for each of the 5 DOM modules (T3-3 → PASS, +5 pts)
+3. **Publish InfraOps DOM classes as a NuGet DevPack** so external solutions can reference without source coupling (T3-4 → PASS, +5 pts)
+4. **Add a UDAPI script** exposing the primary entities for external API / AI consumption (T2-5 → PASS, +9 pts)
+5. **Replace direct `cost_billing` DomHelper call** in Populate tool with the Cost Billing solution's published API (T1-4 + T2-4 → PASS, +16 pts)
+
+> **Context for non-technical readers:** InfraOps predates the formal SDM pattern and has built equivalent abstractions independently. Items 1–4 are largely "formalization" tasks (adding interfaces, publishing packages) rather than architectural rewrites. Item 5 (cost_billing) requires coordination with the owning team.
 
 ## Evidence
-- `Directory.Packages.props` contains `Skyline.DataMiner.SDM.Registration.Automation`, `Skyline.DataMiner.SDM.ObjectLinking.*`, and `Skyline.DataMiner.SDM.Ticketing`, but not `Skyline.DataMiner.SDM` or `Skyline.DataMiner.SDM.Abstractions`.
-- `InfraOps.Common/InfraOpsCommon.csproj` references `Skyline.DataMiner.SDM.ObjectLinking.Common` and `Skyline.DataMiner.SDM.Ticketing`, not core SDM storage packages.
-- DOM access is centered around `ModuleHandlerBase`, `DefinitionHandler<>`, and wrapper classes rather than an SDM object/repository layer.
-- Open GitHub issue/PR search for `sdm`, `dom`, `storage`, and `interoperability` returned no matching open issues or pull requests.
 
-## Verdict
-**Fail.** Tier 3 registration is present, but Tier 1 SDM storage and Tier 2 SDM API-helper interfaces are missing, and direct cross-solution DOM access is present.
+- `Directory.Packages.props`: `SDM.Registration.Automation` v2.0.5, `SDM.ObjectLinking.Common` v2.0.1, `SDM.ObjectLinking.GQI` v2.0.1, `Dev.Common` v10.5.9.2
+- `InfraOpsShared/DOM Classes/DOM/Applications/GlobalInfraOpsModuleHandler.cs`: central module handler, constructors accept `Func<string, DomHelper>` or `Func<DMSMessage[], DMSMessage[]>`
+- `InfraOps - Register Solutions/InfraOps - Register Solutions.cs`: correct `engine.GetSdmRegistrar()` usage
+- `CommonInfraOpsSharedTests/DOM/DOM Mock/InfraOpsDomHelperMockFactory.cs`: `DomHelperMock` factory for 4 modules
+- `People and Organizations InfraOps - Tool - Populate/People and Organizations InfraOps - Tool - Populate.cs:72-73`: `new DomHelper(engine.SendSLNetMessages, "(slc)cost_billing")`

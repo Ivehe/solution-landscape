@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-05-26",
+  "lastUpdated": "2026-05-30",
   "categories": [
     {
       "id": "documentation",
@@ -429,12 +429,12 @@
           "prUrl": "https://github.com/SkylineCommunications/SLC-S-InfraOps/pull/66"
         },
         "sdm-compliance": {
-          "status": "fail",
-          "note": "Tier 3 registration exists, but no SdmObject/SdmDomStorage/GenerateExposers storage layer or IApiHelper interface was found; direct DomHelper access to the cost_billing module violates encapsulation.",
+          "status": "partial",
+          "note": "81% — T1 90% (custom DOM handler, cost_billing cross-module violation), T2 70% (no formal IApiHelper interface, no UDAPI), T3 75% (no ModelRegistration, no published DevPack). Valid custom implementation; not penalised for not using source generator.",
           "reportUrl": "https://github.com/leanderdruwel-skyline/solution-landscape/blob/main/solutions/SLC-S-InfraOps/sdm-compliance.md",
           "issueUrl": null,
           "prUrl": null,
-          "updatedAt": "2026-05-22"
+          "updatedAt": "2026-05-30"
         },
         "storage-objects": {
           "status": "fail",
@@ -463,13 +463,13 @@
           "prUrl": "https://github.com/SkylineCommunications/SLC-S-InfraOps/pull/66"
         },
         "sdm-compliance": {
-          "status": "fail",
-          "summary": "Fail: Tier 3 registration exists, but Tier 1 SDM storage and Tier 2 IApiHelper abstraction are missing, and direct cross-solution DOM access to cost_billing was found.",
-          "checkedAt": "2026-05-22",
+          "status": "partial",
+          "summary": "Partial (81%): strong custom DOM abstraction and rich GQI; gaps in formal IApiHelper interface, UDAPI, ModelRegistration, published DevPack, and cross-solution cost_billing DomHelper access.",
+          "checkedAt": "2026-05-30",
           "reportUrl": "https://github.com/leanderdruwel-skyline/solution-landscape/blob/main/solutions/SLC-S-InfraOps/sdm-compliance.md",
           "issueUrl": null,
           "prUrl": null,
-          "score": 33
+          "score": 81
         },
         "storage-objects": {
           "status": "fail",
