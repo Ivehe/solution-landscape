@@ -468,7 +468,8 @@
           "checkedAt": "2026-05-22",
           "reportUrl": "https://github.com/leanderdruwel-skyline/solution-landscape/blob/main/solutions/SLC-S-InfraOps/sdm-compliance.md",
           "issueUrl": null,
-          "prUrl": null
+          "prUrl": null,
+          "score": 33
         },
         "storage-objects": {
           "status": "fail",
