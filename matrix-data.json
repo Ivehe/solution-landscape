@@ -1,5 +1,5 @@
 {
-  "lastUpdated": "2026-05-31",
+  "lastUpdated": "2026-12-09",
   "categories": [
     {
       "id": "documentation",
@@ -596,10 +596,10 @@
       "checks": {
         "catalog-doc": {
           "status": "partial",
-          "note": "Rewrote About/Key Features/Use Cases, fixed image paths (~/images/ ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢ ./Images/), restored Supported Equipment section",
-          "issueUrl": "https://github.com/SkylineCommunications/SLC-S-IpNetworkExplorer/issues/8",
-          "prUrl": "https://github.com/SkylineCommunications/SLC-S-IpNetworkExplorer/pull/9",
-          "updatedAt": "2026-05-22"
+          "note": "4 warnings: generic/vague Key Features, Use Case duplicates a Key Feature, 4 visuals (max 3), screenshots show lab hostnames and IP addresses",
+          "prUrl": "https://github.com/SkylineCommunications/SLC-S-IpNetworkExplorer/pull/58",
+          "reportUrl": "https://github.com/leanderdruwel-skyline/solution-landscape/blob/main/solutions/SLC-S-IpNetworkExplorer/catalog-doc.md",
+          "updatedAt": "2026-12-09"
         }
       }
     },
